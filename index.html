@@ -466,6 +466,19 @@
     </div>
   </div>
 
+  <!-- SENT / CLEAR BOX: an in-page box instead of a browser confirm() pop-up,
+       because phones can silently skip confirm() while the share screen is on top. -->
+  <div id="sentModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:50; align-items:center; justify-content:center; padding: 20px;">
+    <div style="background:var(--surface); width:100%; max-width:400px; padding:20px; border-radius:16px;">
+      <h3 style="margin-bottom:12px;">Sent!</h3>
+      <p style="margin-bottom:16px;">Check that the files are in your OneDrive folder, then tap Clear items to remove them from the phone.</p>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-secondary" style="flex:1;" onclick="closeSentModal(false)">Keep items</button>
+        <button class="btn" style="flex:1;" onclick="closeSentModal(true)">Clear items</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let batchQueue = JSON.parse(localStorage.getItem('workshop_batch_v1')) || [];
     let currentQty = 1;
@@ -476,6 +489,7 @@
     const SHARE_PART_SIZE = 10;   // files per share when sending in parts
     let shareParts = null;        // null = normal mode; otherwise an array of file groups
     let sharePartIndex = 0;       // which part the next tap will send
+    let sharePending = false;     // true while the final share is open and unanswered
 
     document.getElementById('boxNumber').value = activeBoxNumber;
 
@@ -790,11 +804,26 @@
       switchScreen('screen-home');
     }
 
+    // Shows the in-page "Sent!" box. It stays on screen until a button is tapped,
+    // so it is still there when you come back from the OneDrive app.
     function confirmSentAndClear() {
-      if (confirm('Sent! Check that the files are in your OneDrive folder, then tap OK to clear these items from the phone.')) {
-        clearBatchAfterPush();
-      }
+      sharePending = false;
+      document.getElementById('sentModal').style.display = 'flex';
     }
+
+    function closeSentModal(clearItems) {
+      document.getElementById('sentModal').style.display = 'none';
+      if (clearItems) clearBatchAfterPush();
+    }
+
+    // Safety net: some phones never report that sharing finished. If a share was
+    // started and the app comes back to the front with no answer, show the box anyway.
+    // The 1.5 s wait lets a cancelled share (which sets sharePending = false) win.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && sharePending) {
+        setTimeout(() => { if (sharePending) confirmSentAndClear(); }, 1500);
+      }
+    });
 
     // For browsers that cannot share files: download them one after another.
     function downloadFiles(files) {
@@ -828,6 +857,7 @@
     }
 
     function shareNextPart() {
+      sharePending = (sharePartIndex === shareParts.length - 1); // only the last part
       navigator.share({ files: shareParts[sharePartIndex] }).then(() => {
         sharePartIndex++;
         if (sharePartIndex >= shareParts.length) {
@@ -837,6 +867,7 @@
           updatePushLabel();
         }
       }).catch(err => {
+        sharePending = false;
         if (err && err.name === 'AbortError') return; // share screen closed
         alert('Sharing did not work. Please tap the button again.');
       });
@@ -865,7 +896,9 @@
 
       // Nothing is awaited before this call (iPhone tap-gesture rule).
       // Only { files }: a title/text makes some Android apps drop the files.
+      sharePending = true;
       navigator.share({ files: files }).then(confirmSentAndClear).catch(err => {
+        sharePending = false;
         if (err && err.name === 'AbortError') return; // share screen closed
         if (files.length > SHARE_PART_SIZE) {
           shareParts = [];

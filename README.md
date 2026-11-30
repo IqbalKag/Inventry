@@ -22,7 +22,7 @@ Always open the app from the home-screen icon.
 1. Install the OneDrive app and sign in.
 2. In the inventory app, tap **Push to OneDrive**.
 3. Choose **OneDrive** (on iPhone: **OneDrive**, or **Save to Files → OneDrive**) and pick the folder.
-4. Check the files arrived **before** tapping OK to clear them from the phone.
+4. Check the files arrived **before** tapping **Clear items** to remove them from the phone.
 
 You get one CSV file (opens in Excel) plus one JPG per item photo. The CSV's "Photo File" column tells you which photo belongs to which item.
 
