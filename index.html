@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Inventory" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <title>Workshop Inventory Collector</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --success: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 80px; /* fallback for browsers without env() */
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    header {
+      background: var(--surface);
+      color: var(--text);
+      padding: 16px;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .back-btn {
+      background: none;
+      border: none;
+      font-size: 1.2rem;
+      cursor: pointer;
+      color: var(--text);
+      padding: 4px 8px;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      padding: 16px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    /* Home Card */
+    .card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+      margin-bottom: 16px;
+      text-align: center;
+    }
+
+    .status-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .status-sub {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 4px;
+      margin-bottom: 16px;
+    }
+
+    .btn-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn:active {
+      background: var(--primary-dark);
+    }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: var(--text);
+    }
+
+    .btn-secondary:active {
+      background: #cbd5e1;
+    }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 16px;
+      text-align: left;
+    }
+
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 1rem;
+      background: var(--surface);
+      outline: none;
+      color: var(--text);
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    /* Qty Stepper */
+    .qty-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-val {
+      font-size: 1.5rem;
+      font-weight: 700;
+      min-width: 50px;
+      text-align: center;
+    }
+
+    /* Photo Capture */
+    .photo-box {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      background: var(--surface);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .photo-box input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .photo-preview {
+      max-width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 8px;
+      display: none;
+      margin-top: 8px;
+    }
+
+    /* Item List */
+    .item-card {
+      background: var(--surface);
+      border-radius: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .item-thumb {
+      width: 50px;
+      height: 50px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--bg);
+      flex-shrink: 0;
+    }
+
+    .item-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .item-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-meta {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .delete-item {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-size: 1.1rem;
+      cursor: pointer;
+      padding: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--muted);
+    }
+
+    /* Bottom Nav Bar */
+    .nav-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 8px 16px; /* fallback for browsers without env() */
+      padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+
+    .nav-tab {
+      background: none;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .nav-tab.active {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .nav-tab svg {
+      width: 22px;
+      height: 22px;
+      fill: currentColor;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HOME SCREEN -->
+  <div id="screen-home" class="screen active">
+    <header style="border:none; padding: 0 0 16px 0; background:none;">
+      <h1>Workshop Inventory</h1>
+    </header>
+
+    <div class="card">
+      <div class="status-title" id="homeCountText">COLLECTED ITEMS: 0</div>
+      <div class="status-sub">Ready for OneDrive Export</div>
+      <div class="btn-group">
+        <button class="btn btn-secondary" onclick="switchScreen('screen-list')">Review List</button>
+        <button class="btn" id="pushBtn" onclick="pushBatch()">Push to OneDrive</button>
+      </div>
+    </div>
+
+    <div class="card" style="text-align: left;">
+      <h3 style="font-size: 1rem; margin-bottom: 14px;">Quick Add Item</h3>
+      
+      <div class="form-group">
+        <label>Box Number *</label>
+        <input type="text" id="boxNumber" placeholder="e.g., Box 4" />
+      </div>
+
+      <div class="form-group">
+        <label>Category *</label>
+        <select id="itemCategory" onchange="checkCategory(this)">
+          <option value="Measuring Tools">Measuring Tools</option>
+          <option value="Consumables">Consumables</option>
+          <option value="Power Tools">Power Tools</option>
+          <option value="3D Printing">3D Printing</option>
+          <option value="Hand Tools">Hand Tools</option>
+          <option value="3D Printed Structures">3D Printed Structures</option>
+          <option value="Stationery">Stationery</option>
+          <option value="+ Add New Category">+ Add New Category</option>
+        </select>
+      </div>
+
+      <button class="btn" style="width: 100%; margin-top: 8px;" onclick="startAddFlow()">Add Item Details →</button>
+    </div>
+  </div>
+
+  <!-- STEP 2 SCREEN: DETAILS & PHOTO -->
+  <div id="screen-step2" class="screen">
+    <header>
+      <button class="back-btn" onclick="switchScreen('screen-home')">←</button>
+      <h1>Item Details (2/2)</h1>
+      <div style="width: 24px;"></div>
+    </header>
+
+    <div class="card" style="text-align: left; margin-top: 16px;">
+      <div class="form-group">
+        <label>Item Name *</label>
+        <input type="text" id="itemName" placeholder="e.g., Digital Caliper or Drill Tap M6" />
+      </div>
+
+      <div class="form-group">
+        <label>Quantity *</label>
+        <div class="qty-stepper">
+          <button class="step-btn" onclick="adjustQty(-1)">−</button>
+          <div class="step-val" id="itemQtyVal">1</div>
+          <button class="step-btn" onclick="adjustQty(1)">+</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Low Stock Min Alert</label>
+        <input type="number" id="itemMin" value="2" min="0" />
+      </div>
+
+      <!-- Conditional 3D Printing Fields -->
+      <div id="filamentFields" style="display:none;">
+        <div class="form-group">
+          <label>Filament Type</label>
+          <select id="filamentType">
+            <option value="PLA">PLA</option>
+            <option value="PETG">PETG</option>
+            <option value="ABS">ABS</option>
+            <option value="TPU">TPU</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Filament Color</label>
+          <input type="text" id="filamentColor" placeholder="e.g., Matte Black" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Notes / Specifications</label>
+        <textarea id="itemNotes" rows="2" placeholder="Serial number, size, dimensions..."></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Photo Capture (Optional)</label>
+        <div class="photo-box">
+          <span style="color: var(--muted); font-size: 0.9rem;">📷 Tap to snap or upload photo</span>
+          <input type="file" accept="image/*" capture="environment" id="photoInput" onchange="previewPhoto(event)" />
+          <img id="photoPreview" class="photo-preview" alt="Preview" />
+        </div>
+      </div>
+
+      <button class="btn" style="width: 100%; margin-top: 10px;" onclick="saveNewItem()">Save & Next Item</button>
+    </div>
+  </div>
+
+  <!-- REVIEW LIST SCREEN -->
+  <div id="screen-list" class="screen">
+    <header>
+      <button class="back-btn" onclick="switchScreen('screen-home')">←</button>
+      <h1 id="listHeaderTitle">Collected Batch (0)</h1>
+      <button class="back-btn" onclick="clearBatch()" style="color: var(--danger); font-size: 0.9rem; font-weight: 600;">Clear</button>
+    </header>
+
+    <div style="padding-top: 16px;" id="batchListContainer"></div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <div class="nav-bar">
+    <button class="nav-tab active" id="tabHome" onclick="switchScreen('screen-home')">
+      <svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      Home
+    </button>
+    <button class="nav-tab" id="tabList" onclick="switchScreen('screen-list')">
+      <svg viewBox="0 0 24 24"><path d="M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z"/></svg>
+      Review List
+    </button>
+  </div>
+
+  <!-- ADD CATEGORY MODAL -->
+  <div id="categoryModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:50; align-items:center; justify-content:center; padding: 20px;">
+    <div style="background:var(--surface); width:100%; max-width:400px; padding:20px; border-radius:16px;">
+      <h3 style="margin-bottom:12px;">Add New Category</h3>
+      <div class="form-group">
+        <label>Category Name</label>
+        <input type="text" id="newCategoryName" placeholder="e.g., Pneumatics" />
+      </div>
+      <div style="display:flex; gap:10px;">
+        <button class="btn btn-secondary" style="flex:1;" onclick="closeCategoryModal()">Cancel</button>
+        <button class="btn" style="flex:1;" onclick="saveNewCategory()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let batchQueue = JSON.parse(localStorage.getItem('workshop_batch_v1')) || [];
+    let currentQty = 1;
+    let capturedPhotoData = "";
+    let activeBoxNumber = localStorage.getItem('last_box_v1') || "";
+
+    const PUSH_LABEL = 'Push to OneDrive';
+    const SHARE_PART_SIZE = 10;   // files per share when sending in parts
+    let shareParts = null;        // null = normal mode; otherwise an array of file groups
+    let sharePartIndex = 0;       // which part the next tap will send
+
+    document.getElementById('boxNumber').value = activeBoxNumber;
+
+    // The one place the batch is written to phone storage.
+    // Returns false if the browser refuses (storage full).
+    function saveBatch() {
+      try {
+        localStorage.setItem('workshop_batch_v1', JSON.stringify(batchQueue));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // Phone's local date as YYYY-MM-DD (toISOString() would give the UTC date).
+    function localDateStr() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    // ---- Custom categories (remembered between sessions) ----
+    function loadCustomCategories() {
+      try {
+        const list = JSON.parse(localStorage.getItem('custom_categories_v1'));
+        return Array.isArray(list) ? list.filter(c => typeof c === 'string' && c) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function findCategoryOption(name) {
+      const wanted = name.toLowerCase();
+      const options = Array.from(document.getElementById('itemCategory').options);
+      return options.find(o => o.value.toLowerCase() === wanted) || null;
+    }
+
+    function addCategoryOption(name) {
+      const select = document.getElementById('itemCategory');
+      const opt = document.createElement('option');
+      opt.value = name;
+      opt.textContent = name;
+      select.insertBefore(opt, select.lastElementChild); // just above "+ Add New Category"
+    }
+
+    loadCustomCategories().forEach(name => {
+      if (!findCategoryOption(name)) addCategoryOption(name);
+    });
+
+    function switchScreen(screenId) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(screenId).classList.add('active');
+
+      document.getElementById('tabHome').classList.toggle('active', screenId === 'screen-home');
+      document.getElementById('tabList').classList.toggle('active', screenId === 'screen-list');
+
+      if (screenId === 'screen-list') {
+        renderBatchList();
+      }
+      if (screenId === 'screen-home') {
+        updateHomeStats();
+      }
+      window.scrollTo(0,0);
+    }
+
+    function updateHomeStats() {
+      document.getElementById('homeCountText').textContent = `COLLECTED ITEMS: ${batchQueue.length}`;
+    }
+
+    function checkCategory(selectEl) {
+      if (selectEl.value === '+ Add New Category') {
+        document.getElementById('categoryModal').style.display = 'flex';
+      }
+    }
+
+    function closeCategoryModal() {
+      document.getElementById('categoryModal').style.display = 'none';
+      document.getElementById('itemCategory').selectedIndex = 0;
+    }
+
+    function saveNewCategory() {
+      const name = document.getElementById('newCategoryName').value.trim();
+      if (!name) return;
+      const select = document.getElementById('itemCategory');
+      const existing = findCategoryOption(name);
+      if (existing && existing.value === '+ Add New Category') return;
+
+      let selected = name;
+      if (existing) {
+        selected = existing.value; // duplicate: just select the one already there
+      } else {
+        addCategoryOption(name);
+        const list = loadCustomCategories();
+        list.push(name);
+        try {
+          localStorage.setItem('custom_categories_v1', JSON.stringify(list));
+        } catch (e) { /* storage full: category still works until the app is closed */ }
+      }
+
+      document.getElementById('newCategoryName').value = '';
+      // Hide the modal directly: closeCategoryModal() would reset the dropdown.
+      document.getElementById('categoryModal').style.display = 'none';
+      select.value = selected;
+    }
+
+    function startAddFlow() {
+      const box = document.getElementById('boxNumber').value.trim();
+      if (!box) {
+        alert('Please enter a Box Number.');
+        return;
+      }
+      localStorage.setItem('last_box_v1', box);
+      activeBoxNumber = box;
+
+      const category = document.getElementById('itemCategory').value;
+      document.getElementById('filamentFields').style.display = (category === '3D Printing') ? 'block' : 'none';
+
+      // Reset step 2 inputs
+      document.getElementById('itemName').value = '';
+      currentQty = 1;
+      document.getElementById('itemQtyVal').textContent = currentQty;
+      document.getElementById('itemMin').value = '2';
+      document.getElementById('itemNotes').value = '';
+      document.getElementById('filamentColor').value = '';
+      capturedPhotoData = "";
+      document.getElementById('photoInput').value = ''; // so re-picking the same photo fires onchange
+      const preview = document.getElementById('photoPreview');
+      preview.style.display = 'none';
+      preview.src = '';
+
+      switchScreen('screen-step2');
+    }
+
+    function adjustQty(delta) {
+      currentQty = Math.max(1, currentQty + delta);
+      document.getElementById('itemQtyVal').textContent = currentQty;
+    }
+
+    function previewPhoto(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_WIDTH = 400;
+          const scaleSize = MAX_WIDTH / img.width;
+          canvas.width = MAX_WIDTH;
+          canvas.height = img.height * scaleSize;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          capturedPhotoData = canvas.toDataURL('image/jpeg', 0.7);
+
+          const preview = document.getElementById('photoPreview');
+          preview.src = capturedPhotoData;
+          preview.style.display = 'block';
+        }
+        img.src = e.target.result;
+      }
+      reader.readAsDataURL(file);
+    }
+
+    function saveNewItem() {
+      const name = document.getElementById('itemName').value.trim();
+      if (!name) {
+        alert('Please enter an item name.');
+        return;
+      }
+
+      const category = document.getElementById('itemCategory').value;
+      const itemData = {
+        id: Date.now(),
+        date: localDateStr(),
+        box: activeBoxNumber,
+        category: category,
+        name: name,
+        qty: currentQty,
+        min: Number(document.getElementById('itemMin').value) || 0,
+        filamentType: category === '3D Printing' ? document.getElementById('filamentType').value : '',
+        filamentColor: category === '3D Printing' ? document.getElementById('filamentColor').value.trim() : '',
+        notes: document.getElementById('itemNotes').value.trim(),
+        photo: capturedPhotoData
+      };
+
+      batchQueue.unshift(itemData);
+      if (!saveBatch()) {
+        batchQueue.shift(); // storage full: take the new item back out
+        alert('Phone storage for this app is full. Push this batch to OneDrive and clear it, then add more items.');
+        return;
+      }
+      resetShareParts();
+
+      alert('Item added to batch queue!');
+      switchScreen('screen-home');
+    }
+
+    function renderBatchList() {
+      const container = document.getElementById('batchListContainer');
+      document.getElementById('listHeaderTitle').textContent = `Collected Batch (${batchQueue.length})`;
+
+      if (batchQueue.length === 0) {
+        container.innerHTML = `<div class="empty-state">No items collected yet.<br>Use Home to add items to this batch.</div>`;
+        return;
+      }
+
+      container.innerHTML = batchQueue.map(item => `
+        <div class="item-card">
+          <img src="${item.photo || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" viewBox="0 0 24 24" fill="%23cbd5e1"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>'}" class="item-thumb" />
+          <div class="item-info">
+            <div class="item-name">${escapeHtml(item.name)}</div>
+            <div class="item-meta">📦 ${escapeHtml(item.box)} • 🏷️ ${escapeHtml(item.category)}</div>
+            <div class="item-meta" style="font-weight:600; color:var(--primary);">Qty: ${item.qty} ${item.filamentType ? `(${item.filamentType} - ${escapeHtml(item.filamentColor)})` : ''}</div>
+          </div>
+          <button class="delete-item" onclick="deleteBatchItem(${item.id})">🗑️</button>
+        </div>
+      `).join('');
+    }
+
+    function deleteBatchItem(id) {
+      if (confirm('Remove this item from batch?')) {
+        batchQueue = batchQueue.filter(i => i.id !== id);
+        saveBatch();
+        resetShareParts();
+        renderBatchList();
+        updateHomeStats();
+      }
+    }
+
+    function clearBatch() {
+      if (batchQueue.length === 0) return;
+      if (confirm('Clear all collected items in this batch?')) {
+        batchQueue = [];
+        saveBatch();
+        resetShareParts();
+        renderBatchList();
+        updateHomeStats();
+      }
+    }
+
+    // ---- Push to OneDrive (via the phone's share screen) ----
+
+    function resetShareParts() {
+      shareParts = null;
+      sharePartIndex = 0;
+      updatePushLabel();
+    }
+
+    function updatePushLabel() {
+      const btn = document.getElementById('pushBtn');
+      if (!btn) return;
+      btn.textContent = shareParts
+        ? `Send part ${sharePartIndex + 1} of ${shareParts.length}`
+        : PUSH_LABEL;
+    }
+
+    // Makes text safe for a filename: non-alphanumerics become "-", max 30 characters.
+    function fileNamePart(str) {
+      return String(str == null ? '' : str)
+        .replace(/[^a-zA-Z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 30)
+        .replace(/-+$/, '');
+    }
+
+    // Converts a "data:image/jpeg;base64,..." photo into a File without waiting
+    // for anything (iPhone only allows sharing straight after the tap).
+    function dataUrlToFile(dataUrl, fileName) {
+      const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return new File([bytes], fileName, { type: 'image/jpeg' });
+    }
+
+    function csvCell(value) {
+      return '"' + String(value == null ? '' : value).replace(/"/g, '""') + '"';
+    }
+
+    // Returns [csvFile, photo1.jpg, photo2.jpg, ...]
+    function buildExportFiles() {
+      const photoFiles = [];
+      const headers = ['Date', 'Box No', 'Category', 'Item Name', 'Quantity', 'Min Alert', 'Filament Type', 'Color', 'Notes', 'Photo File'];
+      const lines = [headers.map(csvCell).join(',')];
+
+      batchQueue.forEach(i => {
+        let photoName = '';
+        if (i.photo) {
+          const name = `${fileNamePart(i.box)}_${fileNamePart(i.name)}_${i.id}.jpg`;
+          try {
+            photoFiles.push(dataUrlToFile(i.photo, name));
+            photoName = name;
+          } catch (e) { /* unreadable photo: leave the Photo File cell empty */ }
+        }
+        lines.push([
+          i.date, i.box, i.category, i.name, i.qty, i.min,
+          i.filamentType, i.filamentColor, i.notes, photoName
+        ].map(csvCell).join(','));
+      });
+
+      // BOM + CRLF line endings so Excel reads the file as UTF-8.
+      const csvContent = '﻿' + lines.join('\r\n') + '\r\n';
+      const csvName = `workshop_inventory_batch_${localDateStr()}_${Date.now().toString().slice(-4)}.csv`;
+      const csvFile = new File([csvContent], csvName, { type: 'text/csv' });
+      return [csvFile].concat(photoFiles);
+    }
+
+    function clearBatchAfterPush() {
+      batchQueue = [];
+      saveBatch();
+      resetShareParts();
+      updateHomeStats();
+      switchScreen('screen-home');
+    }
+
+    function confirmSentAndClear() {
+      if (confirm('Sent! Check that the files are in your OneDrive folder, then tap OK to clear these items from the phone.')) {
+        clearBatchAfterPush();
+      }
+    }
+
+    // For browsers that cannot share files: download them one after another.
+    function downloadFiles(files) {
+      files.forEach((file, index) => {
+        setTimeout(() => {
+          const url = URL.createObjectURL(file);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = file.name;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 10000);
+        }, index * 400);
+      });
+
+      setTimeout(() => {
+        if (confirm('File downloaded successfully! Do you want to clear these items from phone memory now?')) {
+          clearBatchAfterPush();
+        }
+      }, files.length * 400 + 500);
+    }
+
+    function canShareFiles(files) {
+      if (!navigator.share || !navigator.canShare) return false;
+      try {
+        return navigator.canShare({ files: files });
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function shareNextPart() {
+      navigator.share({ files: shareParts[sharePartIndex] }).then(() => {
+        sharePartIndex++;
+        if (sharePartIndex >= shareParts.length) {
+          resetShareParts();
+          confirmSentAndClear();
+        } else {
+          updatePushLabel();
+        }
+      }).catch(err => {
+        if (err && err.name === 'AbortError') return; // share screen closed
+        alert('Sharing did not work. Please tap the button again.');
+      });
+    }
+
+    function pushBatch() {
+      if (batchQueue.length === 0) {
+        alert('No items in batch to push.');
+        return;
+      }
+
+      // Already sending in parts: each tap sends the next part.
+      if (shareParts) {
+        shareNextPart();
+        return;
+      }
+
+      const files = buildExportFiles();
+
+      // Capability test uses the CSV alone, so that "too many files" is handled
+      // by the parts logic below instead of being mistaken for "cannot share".
+      if (!canShareFiles([files[0]])) {
+        downloadFiles(files);
+        return;
+      }
+
+      // Nothing is awaited before this call (iPhone tap-gesture rule).
+      // Only { files }: a title/text makes some Android apps drop the files.
+      navigator.share({ files: files }).then(confirmSentAndClear).catch(err => {
+        if (err && err.name === 'AbortError') return; // share screen closed
+        if (files.length > SHARE_PART_SIZE) {
+          shareParts = [];
+          for (let i = 0; i < files.length; i += SHARE_PART_SIZE) {
+            shareParts.push(files.slice(i, i + SHARE_PART_SIZE));
+          }
+          sharePartIndex = 0;
+          updatePushLabel();
+          alert(`Too many files to send at once. Tap "Send part 1 of ${shareParts.length}" to send them in parts.`);
+        } else {
+          alert('Sharing did not work. Please tap Push to OneDrive again.');
+        }
+      });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    updateHomeStats();
+
+    // Offline support: sw.js keeps a copy of the app on the phone.
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+    // Ask the browser not to evict this app's saved data when the phone is low on space.
+    if (navigator.storage && navigator.storage.persist) {
+      navigator.storage.persist().catch(() => {});
+    }
+  </script>
+</body>
+</html>
